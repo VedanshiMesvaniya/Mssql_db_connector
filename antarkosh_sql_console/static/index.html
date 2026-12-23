@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antarkosh SQL Console</title>
+  <style>
+    :root {
+      --bg-sidebar: #18181b;
+      --bg-main: #09090b;
+      --bg-topbar: #121214;
+      --bg-card: #18181b;
+      --bg-input: #0d1117;
+      --bg-table: #161b22;
+      --bg-table-even: #1c222b;
+      --bg-table-head: #21262d;
+      --bg-history: #111113;
+      --border: #27272a;
+      --border-soft: #30363d;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --blue: #2563eb;
+      --blue-hover: #1d4ed8;
+      --green: #238636;
+      --green-hover: #2ea043;
+      --export: #1f6feb;
+      --export-hover: #388bfd;
+      --purple: #7c3aed;
+      --purple-hover: #6d28d9;
+      --amber: #f59e0b;
+      --red: #f87171;
+      --ok: #4ade80;
+      --sky: #38bdf8;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg-main);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      font-size: 13px;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 300px minmax(480px, 1fr) 295px;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .brand {
+      padding: 18px 16px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 0;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .driver-line {
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-top: 8px;
+      word-break: break-word;
+    }
+    .sidebar-form {
+      padding: 12px 14px 16px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .field-group {
+      margin-bottom: 10px;
+    }
+    .field-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 4px;
+      color: #e4e4e7;
+    }
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .field-group input[type="text"],
+    .field-group input[type="password"] {
+      width: 100%;
+      height: 36px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-soft);
+      background: #27272a;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .field-group input:focus {
+      border-color: #3b82f6;
+    }
+    .toggle-pwd {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 12px;
+      padding: 2px 4px;
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 8px 0;
+      font-size: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .switch-row input {
+      accent-color: #3b82f6;
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+    .cert-warn {
+      font-size: 11px;
+      color: var(--amber);
+      margin: 2px 0 10px;
+      line-height: 1.35;
+    }
+    .btn {
+      border: none;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      height: 36px;
+      padding: 0 14px;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.12s ease, opacity 0.12s ease;
+    }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      width: 100%;
+      background: var(--blue);
+      margin: 6px 0 12px;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--blue-hover); }
+    .btn-run {
+      background: var(--green);
+      font-size: 13px;
+      padding: 0 16px;
+    }
+    .btn-run:hover:not(:disabled) { background: var(--green-hover); }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border-soft);
+      color: #e4e4e7;
+    }
+    .btn-ghost:hover:not(:disabled) { background: #21262d; }
+    .btn-export {
+      background: var(--export);
+    }
+    .btn-export:hover:not(:disabled) { background: var(--export-hover); }
+
+    .status-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+    }
+    .status-box {
+      min-height: 92px;
+      max-height: 180px;
+      overflow-y: auto;
+      background: var(--bg-topbar);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--text-muted);
+    }
+    .status-box.ok { color: var(--ok); }
+    .status-box.err { color: var(--red); }
+
+    /* Main Area */
+    .main-area {
+      background: var(--bg-main);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .top-bar {
+      height: 48px;
+      background: var(--bg-topbar);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .top-bar-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fafafa;
+    }
+    .target-lbl {
+      font-size: 11.5px;
+      color: #a1a1aa;
+    }
+    .query-card {
+      margin: 12px 14px 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      flex-shrink: 0;
+    }
+    .sql-editor {
+      width: 100%;
+      height: 145px;
+      resize: vertical;
+      background: var(--bg-input);
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      color: #ffffff;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13.5px;
+      line-height: 1.45;
+      outline: none;
+      tab-size: 4;
+    }
+    .sql-editor:focus {
+      border-color: #3b82f6;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .toolbar label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #c9d1d9;
+      margin-left: 6px;
+    }
+    .select-rows {
+      height: 34px;
+      background: #21262d;
+      color: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: 6px;
+      padding: 0 10px;
+      font-size: 12px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .metrics-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 4px 16px 6px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .metrics-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .results-heading {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .notice-txt {
+      font-size: 11.5px;
+      color: var(--amber);
+    }
+    .metrics-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .chip-metrics {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+    .chip-status {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--sky);
+    }
+    .chip-status.ok { color: var(--ok); }
+    .chip-status.err { color: var(--red); }
+    .chip-status.busy { color: var(--amber); }
+
+    .result-tabs {
+      display: none;
+      gap: 6px;
+      padding: 0 14px 6px;
+      flex-shrink: 0;
+    }
+    .result-tab {
+      background: #18181b;
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+    .result-tab.active {
+      background: #1f6feb;
+      border-color: #1f6feb;
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .table-card {
+      margin: 0 14px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      position: relative;
+    }
+    .empty-state {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-dim);
+      font-size: 13px;
+      padding: 24px;
+      text-align: center;
+    }
+    .error-banner {
+      margin: 14px;
+      padding: 12px 14px;
+      border-radius: 6px;
+      background: rgba(248, 113, 113, 0.1);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: #fecaca;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .info-banner {
+      margin: 14px;
+      padding: 12px 14px;
+      border-radius: 6px;
+      background: rgba(74, 222, 128, 0.08);
+      border: 1px solid rgba(74, 222, 128, 0.3);
+      color: #bbf7d0;
+      font-size: 12.5px;
+      white-space: pre-wrap;
+    }
+    table.results-table {
+      width: max-content;
+      min-width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    table.results-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: var(--bg-table-head);
+      color: #ffffff;
+      font-weight: 700;
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-soft);
+      border-right: 1px solid #2b313a;
+      white-space: nowrap;
+    }
+    table.results-table tbody tr {
+      background: var(--bg-table);
+    }
+    table.results-table tbody tr:nth-child(even) {
+      background: var(--bg-table-even);
+    }
+    table.results-table tbody tr:hover {
+      background: rgba(31, 111, 235, 0.2);
+    }
+    table.results-table tbody td {
+      padding: 7px 12px;
+      border-bottom: 1px solid #222730;
+      border-right: 1px solid #222730;
+      color: #f0f6fc;
+      white-space: pre;
+      max-width: 480px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .null-cell {
+      color: #71717a;
+      font-style: italic;
+    }
+
+    /* Right History Panel */
+    .history-panel {
+      background: var(--bg-history);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .history-header {
+      height: 48px;
+      background: var(--bg-sidebar);
+      border-bottom: 1px solid var(--border);
+      padding: 0 10px 0 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .history-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .btn-clear-hist {
+      height: 26px;
+      padding: 0 10px;
+      font-size: 11px;
+      border-radius: 4px;
+      background: transparent;
+      border: 1px solid #3f3f46;
+      color: #a1a1aa;
+      cursor: pointer;
+    }
+    .btn-clear-hist:hover { background: #27272a; color: #fff; }
+    .history-hint {
+      font-size: 10.5px;
+      color: #71717a;
+      padding: 7px 12px 4px;
+      flex-shrink: 0;
+    }
+    .history-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 6px;
+    }
+    .history-empty {
+      padding: 20px 12px;
+      font-size: 11.5px;
+      color: #52525b;
+      text-align: center;
+    }
+    .history-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 7px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-bottom: 2px;
+      border: 1px solid transparent;
+    }
+    .history-item:hover {
+      background: #1c1c21;
+    }
+    .history-item.active {
+      background: rgba(31, 111, 235, 0.16);
+      border-color: rgba(31, 111, 235, 0.45);
+    }
+    .history-item input[type="checkbox"] {
+      margin-top: 2px;
+      accent-color: var(--purple);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .history-item-body {
+      min-width: 0;
+      flex: 1;
+    }
+    .history-item-meta {
+      font-size: 10.5px;
+      color: #94a3b8;
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .history-item-sql {
+      font-size: 11.5px;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .history-item-sql.ok { color: var(--ok); }
+    .history-item-sql.err { color: var(--red); }
+
+    .history-footer {
+      background: var(--bg-sidebar);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .btn-save-md {
+      width: 100%;
+      height: 38px;
+      border: none;
+      background: var(--purple);
+      color: #fff;
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-save-md:hover:not(:disabled) { background: var(--purple-hover); }
+    .btn-save-md:disabled { opacity: 0.45; cursor: not-allowed; }
+    .hist-count {
+      text-align: center;
+      font-size: 10.5px;
+      color: #71717a;
+      padding: 5px 0 6px;
+    }
+
+    @media (max-width: 1050px) {
+      html, body { overflow: auto; }
+      .app-shell {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .table-card { min-height: 320px; }
+      .history-list { max-height: 280px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Left Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <h1 class="brand-title">🗄️ Antarkosh</h1>
+        <div class="brand-sub">Web SQL Console</div>
+        <div class="driver-line" id="driverLabel">Driver: detecting...</div>
+      </div>
+
+      <div class="sidebar-form">
+        <div class="field-group">
+          <label for="serverInput">Server / Host</label>
+          <input id="serverInput" type="text" placeholder="192.168.1.51 or localhost" />
+        </div>
+
+        <div class="field-group">
+          <label for="portInput">Port (1433, blank for named instance)</label>
+          <input id="portInput" type="text" value="1433" placeholder="1433" />
+        </div>
+
+        <div class="field-group">
+          <label for="dbInput">Database Name</label>
+          <input id="dbInput" type="text" placeholder="QTS_AIS or master" />
+        </div>
+
+        <div class="field-group">
+          <label for="userInput">SQL Server Username</label>
+          <input id="userInput" type="text" placeholder="sa (blank for Trusted)" />
+        </div>
+
+        <div class="field-group">
+          <label for="pwdInput">Password</label>
+          <div class="input-wrap">
+            <input id="pwdInput" type="password" placeholder="••••••••" />
+            <button type="button" class="toggle-pwd" id="togglePwdBtn" title="Show/Hide Password">👁</button>
+          </div>
+        </div>
+
+        <label class="switch-row">
+          <input id="encryptCheck" type="checkbox" checked />
+          <span>Encrypt Connection (TLS)</span>
+        </label>
+
+        <label class="switch-row">
+          <input id="trustCertCheck" type="checkbox" checked />
+          <span>Trust Server Certificate</span>
+        </label>
+
+        <div class="cert-warn" id="certWarn">⚠️ Trusting self-signed LAN certificates enabled</div>
+
+        <button type="button" class="btn btn-primary" id="testConnBtn">🔌 Test Connection</button>
+
+        <div class="status-label">Connection Status</div>
+        <div class="status-box" id="statusBox">Ready.
+Click 'Test Connection' to verify server reachability.</div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main-area">
+      <header class="top-bar">
+        <div class="top-bar-title">SQL Query Editor</div>
+        <div class="target-lbl" id="targetLabel">Target: (not set) • DB: (default)</div>
+      </header>
+
+      <section class="query-card">
+        <textarea id="sqlEditor" class="sql-editor" spellcheck="false"></textarea>
+        <div class="toolbar">
+          <button type="button" class="btn btn-run" id="runQueryBtn">▶ Run Query (Ctrl+Enter)</button>
+          <button type="button" class="btn btn-ghost" id="clearEditorBtn">🗑️ Clear</button>
+          <label for="maxRowsSelect">Max Rows:</label>
+          <select id="maxRowsSelect" class="select-rows">
+            <option value="500">500</option>
+            <option value="1000">1000</option>
+            <option value="5000" selected>5000</option>
+            <option value="10000">10000</option>
+          </select>
+          <button type="button" class="btn btn-export" id="exportCsvBtn" disabled>📥 Export CSV</button>
+        </div>
+      </section>
+
+      <div class="metrics-bar">
+        <div class="metrics-left">
+          <span class="results-heading">Results</span>
+          <span class="notice-txt" id="noticeTxt"></span>
+        </div>
+        <div class="metrics-right">
+          <span class="chip-metrics" id="metricsTxt"></span>
+          <span class="chip-status" id="statusChip">Ready</span>
+        </div>
+      </div>
+
+      <div class="result-tabs" id="resultTabs"></div>
+
+      <section class="table-card" id="resultsContainer">
+        <div class="empty-state">Enter a SQL query above and press Ctrl+Enter (or F5) to execute.</div>
+      </section>
+    </main>
+
+    <!-- Right History Panel -->
+    <aside class="history-panel">
+      <div class="history-header">
+        <span class="history-title">📋 Query History</span>
+        <button type="button" class="btn-clear-hist" id="clearHistoryBtn">Clear</button>
+      </div>
+      <div class="history-hint">Click entry to load • Checkboxes → Save MD</div>
+      <div class="history-list" id="historyList">
+        <div class="history-empty">No queries executed yet.</div>
+      </div>
+      <div class="history-footer">
+        <button type="button" class="btn-save-md" id="saveMdBtn" disabled>💾 Save Selected as MD</button>
+        <div class="hist-count" id="histCount">0 selected</div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    const els = {
+      driverLabel: document.getElementById("driverLabel"),
+      serverInput: document.getElementById("serverInput"),
+      portInput: document.getElementById("portInput"),
+      dbInput: document.getElementById("dbInput"),
+      userInput: document.getElementById("userInput"),
+      pwdInput: document.getElementById("pwdInput"),
+      togglePwdBtn: document.getElementById("togglePwdBtn"),
+      encryptCheck: document.getElementById("encryptCheck"),
+      trustCertCheck: document.getElementById("trustCertCheck"),
+      certWarn: document.getElementById("certWarn"),
+      testConnBtn: document.getElementById("testConnBtn"),
+      statusBox: document.getElementById("statusBox"),
+      targetLabel: document.getElementById("targetLabel"),
+      sqlEditor: document.getElementById("sqlEditor"),
+      runQueryBtn: document.getElementById("runQueryBtn"),
+      clearEditorBtn: document.getElementById("clearEditorBtn"),
+      maxRowsSelect: document.getElementById("maxRowsSelect"),
+      exportCsvBtn: document.getElementById("exportCsvBtn"),
+      noticeTxt: document.getElementById("noticeTxt"),
+      metricsTxt: document.getElementById("metricsTxt"),
+      statusChip: document.getElementById("statusChip"),
+      resultTabs: document.getElementById("resultTabs"),
+      resultsContainer: document.getElementById("resultsContainer"),
+      historyList: document.getElementById("historyList"),
+      clearHistoryBtn: document.getElementById("clearHistoryBtn"),
+      saveMdBtn: document.getElementById("saveMdBtn"),
+      histCount: document.getElementById("histCount"),
+    };
+
+    let historyEntries = [];
+    let selectedHistoryIds = new Set();
+    let activeHistoryId = null;
+    let currentResultSets = [];
+    let activeResultSetIdx = 0;
+
+    function updateTargetLabel() {
+      const server = els.serverInput.value.trim() || "(not set)";
+      const db = els.dbInput.value.trim() || "(default)";
+      els.targetLabel.textContent = `Target: ${server} • DB: ${db}`;
+    }
+
+    function getConnectionPayload() {
+      return {
+        server: els.serverInput.value.trim(),
+        port: els.portInput.value.trim(),
+        database: els.dbInput.value.trim(),
+        username: els.userInput.value.trim(),
+        password: els.pwdInput.value,
+        encrypt: els.encryptCheck.checked,
+        trust_server_certificate: els.trustCertCheck.checked,
+      };
+    }
+
+    function formatDuration(seconds) {
+      if (seconds < 1.0) return `${(seconds * 1000).toFixed(1)} ms`;
+      return `${seconds.toFixed(2)} s`;
+    }
+
+    function setConnectionStatus(text, mode = "neutral") {
+      els.statusBox.textContent = text;
+      els.statusBox.className = "status-box" + (mode === "ok" ? " ok" : mode === "err" ? " err" : "");
+    }
+
+    function setStatusChip(text, mode = "idle") {
+      els.statusChip.textContent = text;
+      els.statusChip.className = "chip-status" + (mode === "ok" ? " ok" : mode === "err" ? " err" : mode === "busy" ? " busy" : "");
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderResultSet(idx) {
+      activeResultSetIdx = idx;
+      const rs = currentResultSets[idx];
+      if (!rs) return;
+
+      // Update tabs active state
+      Array.from(els.resultTabs.children).forEach((btn, i) => {
+        btn.classList.toggle("active", i === idx);
+      });
+
+      const cols = rs.columns || [];
+      const rows = rs.rows || [];
+
+      if (rs.is_truncated) {
+        els.noticeTxt.textContent = `⚠️ Displayed ${rs.row_count.toLocaleString()} rows (limit reached). Adjust 'Max Rows' if needed.`;
+      } else {
+        els.noticeTxt.textContent = "";
+      }
+
+      if (rows.length === 0) {
+        els.resultsContainer.innerHTML = `<div class="info-banner">Query returned 0 rows (${cols.length} column${cols.length === 1 ? "" : "s"}: ${escapeHtml(cols.join(", "))}).</div>`;
+        els.exportCsvBtn.disabled = true;
+        return;
+      }
+
+      const thead = "<thead><tr>" + cols.map(c => `<th>${escapeHtml(c)}</th>`).join("") + "</tr></thead>";
+      const tbodyRows = rows.map(row => {
+        const tds = row.map(cell => {
+          if (cell === "NULL") return `<td class="null-cell">NULL</td>`;
+          const s = escapeHtml(cell);
+          return `<td title="${s}">${s}</td>`;
+        }).join("");
+        return `<tr>${tds}</tr>`;
+      }).join("");
+
+      els.resultsContainer.innerHTML = `<table class="results-table">${thead}<tbody>${tbodyRows}</tbody></table>`;
+      els.exportCsvBtn.disabled = false;
+    }
+
+    function displayQueryResult(entry) {
+      const res = entry.result;
+      const durStr = formatDuration(res.duration || 0);
+      currentResultSets = res.result_sets || [];
+      activeResultSetIdx = 0;
+      els.resultTabs.innerHTML = "";
+      els.resultTabs.style.display = "none";
+
+      if (!res.success) {
+        setStatusChip("Execution Failed", "err");
+        els.metricsTxt.textContent = `Time: ${durStr}`;
+        els.noticeTxt.textContent = "";
+        els.exportCsvBtn.disabled = true;
+        els.resultsContainer.innerHTML = `<div class="error-banner">${escapeHtml(res.error || "Unknown SQL error")}</div>`;
+        return;
+      }
+
+      const messages = res.messages || [];
+      if (currentResultSets.length === 0) {
+        const msgText = messages.length ? messages.join("; ") : "Statement executed successfully (0 rows returned).";
+        setStatusChip("Success", "ok");
+        els.metricsTxt.textContent = `Time: ${durStr}`;
+        els.noticeTxt.textContent = "";
+        els.exportCsvBtn.disabled = true;
+        els.resultsContainer.innerHTML = `<div class="info-banner">${escapeHtml(msgText)}</div>`;
+        return;
+      }
+
+      if (currentResultSets.length > 1) {
+        els.resultTabs.style.display = "flex";
+        currentResultSets.forEach((rs, i) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "result-tab" + (i === 0 ? " active" : "");
+          btn.textContent = `Result Set ${i + 1} (${rs.row_count.toLocaleString()} rows)`;
+          btn.addEventListener("click", () => renderResultSet(i));
+          els.resultTabs.appendChild(btn);
+        });
+      }
+
+      const primary = currentResultSets[0];
+      setStatusChip("Success", "ok");
+      els.metricsTxt.textContent = `Time: ${durStr} • Rows: ${primary.row_count.toLocaleString()} • Cols: ${primary.columns.length}`;
+      renderResultSet(0);
+    }
+
+    function updateHistoryCounter() {
+      const n = selectedHistoryIds.size;
+      els.histCount.textContent = `${n} selected`;
+      els.saveMdBtn.disabled = n === 0;
+    }
+
+    function renderHistory() {
+      if (historyEntries.length === 0) {
+        els.historyList.innerHTML = `<div class="history-empty">No queries executed yet.</div>`;
+        updateHistoryCounter();
+        return;
+      }
+
+      els.historyList.innerHTML = "";
+      historyEntries.forEach(entry => {
+        const item = document.createElement("div");
+        item.className = "history-item" + (entry.id === activeHistoryId ? " active" : "");
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = selectedHistoryIds.has(entry.id);
+        cb.addEventListener("click", e => e.stopPropagation());
+        cb.addEventListener("change", () => {
+          if (cb.checked) selectedHistoryIds.add(entry.id);
+          else selectedHistoryIds.delete(entry.id);
+          updateHistoryCounter();
+        });
+
+        const body = document.createElement("div");
+        body.className = "history-item-body";
+        const ok = entry.result && entry.result.success;
+        const snippet = entry.query.trim().replace(/\s+/g, " ");
+        body.innerHTML = `
+          <div class="history-item-meta">
+            <span>${ok ? "✅" : "❌"} ${escapeHtml(entry.timestamp)}</span>
+            <span>${escapeHtml(entry.database || entry.server)}</span>
+          </div>
+          <div class="history-item-sql ${ok ? "ok" : "err"}" title="${escapeHtml(entry.query)}">${escapeHtml(snippet)}</div>
+        `;
+
+        item.addEventListener("click", () => {
+          activeHistoryId = entry.id;
+          els.sqlEditor.value = entry.query;
+          displayQueryResult(entry);
+          renderHistory();
+        });
+
+        item.appendChild(cb);
+        item.appendChild(body);
+        els.historyList.appendChild(item);
+      });
+
+      updateHistoryCounter();
+    }
+
+    async function testConnection() {
+      const payload = getConnectionPayload();
+      if (!payload.server) {
+        setConnectionStatus("Please specify a Server / Host address.", "err");
+        return;
+      }
+      updateTargetLabel();
+      els.testConnBtn.disabled = true;
+      setConnectionStatus("Connecting to SQL Server...", "neutral");
+
+      try {
+        const resp = await fetch("/api/test-connection", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          setConnectionStatus(data.detail || "Connection request failed.", "err");
+          return;
+        }
+        if (data.success) {
+          setConnectionStatus(
+            `Connected successfully!\nServer: ${payload.server}\nDatabase: ${payload.database || "(default)"}\n${data.info || ""}`,
+            "ok"
+          );
+        } else {
+          let hint = "";
+          if ((data.error || "").toLowerCase().includes("certificate")) {
+            hint = "\n\n💡 Solution: Keep 'Trust Server Certificate' checked for self-signed LAN certificates.";
+          }
+          setConnectionStatus(`Connection Failed:\n${data.error}${hint}`, "err");
+        }
+      } catch (err) {
+        setConnectionStatus(`Request error: ${err.message}`, "err");
+      } finally {
+        els.testConnBtn.disabled = false;
+      }
+    }
+
+    async function runQuery() {
+      const sql = els.sqlEditor.value.trim();
+      const conn = getConnectionPayload();
+      if (!conn.server) {
+        setStatusChip("Missing Host", "err");
+        els.resultsContainer.innerHTML = `<div class="error-banner">Please specify a Server / Host address in the left sidebar.</div>`;
+        return;
+      }
+      if (!sql) {
+        setStatusChip("Empty Query", "err");
+        els.resultsContainer.innerHTML = `<div class="error-banner">Please enter a SQL statement to execute.</div>`;
+        return;
+      }
+
+      updateTargetLabel();
+      els.runQueryBtn.disabled = true;
+      els.runQueryBtn.textContent = "Executing...";
+      els.exportCsvBtn.disabled = true;
+      setStatusChip("Executing query...", "busy");
+      els.metricsTxt.textContent = "";
+      els.noticeTxt.textContent = "";
+      els.resultTabs.style.display = "none";
+
+      try {
+        const resp = await fetch("/api/execute", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...conn,
+            sql,
+            max_rows: parseInt(els.maxRowsSelect.value, 10) || 5000,
+          }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          setStatusChip("Error", "err");
+          els.resultsContainer.innerHTML = `<div class="error-banner">${escapeHtml(data.detail || "Execution request failed.")}</div>`;
+          return;
+        }
+        historyEntries.unshift(data);
+        activeHistoryId = data.id;
+        displayQueryResult(data);
+        renderHistory();
+      } catch (err) {
+        setStatusChip("Request Failed", "err");
+        els.resultsContainer.innerHTML = `<div class="error-banner">${escapeHtml(err.message)}</div>`;
+      } finally {
+        els.runQueryBtn.disabled = false;
+        els.runQueryBtn.textContent = "▶ Run Query (Ctrl+Enter)";
+      }
+    }
+
+    async function downloadResponseFile(resp, fallbackName) {
+      const blob = await resp.blob();
+      const disp = resp.headers.get("Content-Disposition") || "";
+      const match = disp.match(/filename="([^"]+)"/);
+      const filename = match ? match[1] : fallbackName;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function exportCsv() {
+      const rs = currentResultSets[activeResultSetIdx];
+      if (!rs || !rs.columns || !rs.rows || rs.rows.length === 0) return;
+
+      const resp = await fetch("/api/export-csv", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ columns: rs.columns, rows: rs.rows }),
+      });
+      if (resp.ok) {
+        await downloadResponseFile(resp, `query_result_${Date.now()}.csv`);
+      }
+    }
+
+    async function exportSelectedMd() {
+      if (selectedHistoryIds.size === 0) return;
+      const resp = await fetch("/api/export-md", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ history_ids: Array.from(selectedHistoryIds) }),
+      });
+      if (resp.ok) {
+        await downloadResponseFile(resp, `query_history_${Date.now()}.md`);
+      }
+    }
+
+    async function clearHistory() {
+      if (historyEntries.length === 0) return;
+      if (!confirm("Remove all history entries?")) return;
+      const resp = await fetch("/api/history", { method: "DELETE" });
+      if (resp.ok) {
+        historyEntries = [];
+        selectedHistoryIds.clear();
+        activeHistoryId = null;
+        renderHistory();
+      }
+    }
+
+    // Event bindings
+    els.serverInput.addEventListener("input", updateTargetLabel);
+    els.dbInput.addEventListener("input", updateTargetLabel);
+
+    els.togglePwdBtn.addEventListener("click", () => {
+      const isPwd = els.pwdInput.type === "password";
+      els.pwdInput.type = isPwd ? "text" : "password";
+    });
+
+    els.trustCertCheck.addEventListener("change", () => {
+      els.certWarn.style.display = els.trustCertCheck.checked ? "block" : "none";
+    });
+
+    els.testConnBtn.addEventListener("click", testConnection);
+    els.runQueryBtn.addEventListener("click", runQuery);
+
+    els.clearEditorBtn.addEventListener("click", () => {
+      els.sqlEditor.value = "";
+      currentResultSets = [];
+      els.resultTabs.style.display = "none";
+      els.exportCsvBtn.disabled = true;
+      els.noticeTxt.textContent = "";
+      els.metricsTxt.textContent = "";
+      setStatusChip("Cleared", "idle");
+      els.resultsContainer.innerHTML = `<div class="empty-state">Cleared. Enter a SQL query above to execute.</div>`;
+    });
+
+    els.exportCsvBtn.addEventListener("click", exportCsv);
+    els.saveMdBtn.addEventListener("click", exportSelectedMd);
+    els.clearHistoryBtn.addEventListener("click", clearHistory);
+
+    document.addEventListener("keydown", e => {
+      if ((e.ctrlKey && e.key === "Enter") || e.key === "F5") {
+        e.preventDefault();
+        runQuery();
+      }
+    });
+
+    // Initial bootstrap
+    (async function init() {
+      try {
+        const [infoResp, histResp] = await Promise.all([
+          fetch("/api/info"),
+          fetch("/api/history"),
+        ]);
+        if (infoResp.ok) {
+          const info = await infoResp.json();
+          els.driverLabel.textContent = `Driver: ${info.driver_name}`;
+          els.portInput.value = info.default_port || "1433";
+          els.sqlEditor.value = info.sample_query || "";
+        }
+        if (histResp.ok) {
+          const hist = await histResp.json();
+          historyEntries = hist.entries || [];
+          renderHistory();
+        }
+      } catch (err) {
+        els.driverLabel.textContent = "Driver: error loading info";
+      }
+    })();
+  </script>
+</body>
+</html>
